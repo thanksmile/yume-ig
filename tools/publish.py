@@ -11,7 +11,8 @@ import argparse, datetime, json, os, sys, time, urllib.parse, urllib.request
 
 API = os.environ.get("IG_API_VERSION", "v23.0")
 # Instagramログインの合言葉なら graph.instagram.com、統合ログイン（ビジネスポートフォリオ）なら graph.facebook.com
-HOST = f"https://{os.environ.get('IG_HOST', 'graph.instagram.com').strip() or 'graph.instagram.com'}/{API}"
+HOSTS = [f"https://{h}/{API}" for h in ("graph.instagram.com", "graph.facebook.com")]
+HOST = HOSTS[0]
 RUPLOAD = f"https://rupload.facebook.com/ig-api-upload/{API}"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 QUEUE = os.path.join(ROOT, "queue")
@@ -106,11 +107,31 @@ def save_state(s):
         json.dump(s, fh, ensure_ascii=False, indent=1, sort_keys=True)
 
 
+def connect():
+    """合言葉の種類に合う場所（graph.instagram.com か graph.facebook.com）を見つける。"""
+    global HOST
+    ig_id = os.environ.get("IG_ID", "").strip()
+    errs = []
+    for h in HOSTS:
+        HOST = h
+        try:
+            name = call("GET", f"{HOST}/{ig_id}", {"fields": "username"}).get("username")
+            print("つながりました:", name, "（", h.split('/')[2], "）")
+            return ig_id
+        except RuntimeError as e:
+            errs.append(str(e)[:200])
+    raise RuntimeError("つながりません: " + " / ".join(errs))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date")
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--check", action="store_true", help="出さずに、つながるかだけ確かめる")
     a = ap.parse_args()
+    if a.check:
+        connect()
+        return
     day = a.date or datetime.datetime.now(JST).strftime("%Y-%m-%d")
     state = load_state()
     todo = []
@@ -128,11 +149,7 @@ def main():
         for name, post in todo:
             print("出す予定:", name, post["type"], post["files"])
         return
-    ig_id = os.environ.get("IG_ID", "").strip()
-    if not ig_id:
-        ig = call("GET", f"{HOST}/me", {"fields": "user_id,username"})
-        ig_id = ig.get("user_id") or ig.get("id")
-    print("アカウント:", call("GET", f"{HOST}/{ig_id}", {"fields": "username"}).get("username"))
+    ig_id = connect()
     failed = False
     for name, post in todo:
         folder = os.path.join(QUEUE, name)
