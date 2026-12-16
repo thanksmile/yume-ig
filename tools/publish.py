@@ -10,7 +10,8 @@ GitHub Actions から毎日動く。合言葉（IG_TOKEN）は GitHub の Secret
 import argparse, datetime, json, os, sys, time, urllib.parse, urllib.request
 
 API = os.environ.get("IG_API_VERSION", "v23.0")
-HOST = f"https://graph.instagram.com/{API}"
+# Instagramログインの合言葉なら graph.instagram.com、統合ログイン（ビジネスポートフォリオ）なら graph.facebook.com
+HOST = f"https://{os.environ.get('IG_HOST', 'graph.instagram.com').strip() or 'graph.instagram.com'}/{API}"
 RUPLOAD = f"https://rupload.facebook.com/ig-api-upload/{API}"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 QUEUE = os.path.join(ROOT, "queue")
@@ -127,9 +128,11 @@ def main():
         for name, post in todo:
             print("出す予定:", name, post["type"], post["files"])
         return
-    ig = call("GET", f"{HOST}/me", {"fields": "user_id,username"})
-    ig_id = ig.get("user_id") or ig.get("id")
-    print("アカウント:", ig.get("username"))
+    ig_id = os.environ.get("IG_ID", "").strip()
+    if not ig_id:
+        ig = call("GET", f"{HOST}/me", {"fields": "user_id,username"})
+        ig_id = ig.get("user_id") or ig.get("id")
+    print("アカウント:", call("GET", f"{HOST}/{ig_id}", {"fields": "username"}).get("username"))
     failed = False
     for name, post in todo:
         folder = os.path.join(QUEUE, name)

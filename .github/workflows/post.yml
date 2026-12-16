@@ -18,6 +18,8 @@ jobs:
       - name: 今日の投稿を出す
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_ID: ${{ vars.IG_ID }}
+          IG_HOST: ${{ vars.IG_HOST }}
         run: |
           if [ -n "${{ github.event.inputs.date }}" ]; then
             python3 tools/publish.py --date "${{ github.event.inputs.date }}"
