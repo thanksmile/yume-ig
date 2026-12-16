@@ -9,13 +9,12 @@
 | --- | --- |
 | `queue/日付_名前/` | 1本分の投稿。`post.json`（日付・時間・文）と画像か動画 |
 | `.github/workflows/post.yml` | 毎日動いて、その日の投稿を出す |
-| `.github/workflows/refresh.yml` | 毎月1日と15日に、合言葉（IG_TOKEN）の期限をのばす |
 | `state/posted.json` | 出した投稿の記録（自動で書かれる） |
 | `generator/` | 投稿の画像・動画を作る道具（Claude が使う） |
 
 ## 合言葉の決まり
 
-- 合言葉（IG_TOKEN・GH_PAT）は、GitHub の Settings → Secrets にだけ入れる。
+- 合言葉（IG_TOKEN）は、GitHub の Settings → Secrets にだけ入れる。統合ログインのシステムユーザートークンなので、期限はない。
 - ファイル・チャット・コミットには書かない。
 
 ## 毎月の投稿づくり（Claude がやる）
