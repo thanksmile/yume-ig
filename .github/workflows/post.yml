@@ -1,0 +1,33 @@
+name: インスタに出す
+on:
+  schedule:
+    - cron: "47 3 * * *"   # 毎日 12:47（日本時間）ごろ。GitHub の混み具合で少し遅れます
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "出す日（例 2026-12-17）。空なら今日"
+        required: false
+permissions:
+  contents: write
+concurrency: post
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 今日の投稿を出す
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: |
+          if [ -n "${{ github.event.inputs.date }}" ]; then
+            python3 tools/publish.py --date "${{ github.event.inputs.date }}"
+          else
+            python3 tools/publish.py
+          fi
+      - name: 出した記録を残す
+        if: always()
+        run: |
+          git config user.name "yume-ig bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add state || true
+          git diff --cached --quiet || (git commit -m "投稿した記録" && git push)

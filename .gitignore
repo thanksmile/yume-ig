@@ -1,0 +1,4 @@
+node_modules/
+generator/tmp/
+generator/out/
+__pycache__/
