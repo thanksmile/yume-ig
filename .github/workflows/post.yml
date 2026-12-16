@@ -1,7 +1,7 @@
 name: インスタに出す
 on:
   schedule:
-    - cron: "47 3 * * *"   # 毎日 12:47（日本時間）ごろ。GitHub の混み具合で少し遅れます
+    - cron: "47 7 * * *"   # 毎日 16:47（日本時間）に動き始め、17時ごろに出る。GitHub の混み具合で少し遅れます
   workflow_dispatch:
     inputs:
       date:
