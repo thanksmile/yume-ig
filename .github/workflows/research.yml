@@ -1,0 +1,27 @@
+name: ほかのアカウントを調べる
+on:
+  workflow_dispatch:
+    inputs:
+      users:
+        description: "調べるアカウント（@なし・スペース区切り）"
+        required: true
+        default: "trust_pos irohasystem caba2net funai.online"
+permissions:
+  contents: write
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 調べる
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_ID: "17841436054460522"
+          USERS: ${{ github.event.inputs.users }}
+        run: python3 tools/research.py
+      - name: 結果を残す
+        run: |
+          git config user.name "yume-ig bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add research
+          git diff --cached --quiet || (git commit -m "ほかのアカウントの調べ" && git push)
