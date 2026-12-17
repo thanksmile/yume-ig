@@ -135,13 +135,24 @@ def main():
     day = a.date or datetime.datetime.now(JST).strftime("%Y-%m-%d")
     state = load_state()
     todo = []
-    for name in sorted(os.listdir(QUEUE)):
-        pj = os.path.join(QUEUE, name, "post.json")
-        if not os.path.exists(pj):
-            continue
-        post = json.load(open(pj))
-        if post["date"] == day and name not in state:
-            todo.append((name, post))
+    if a.date:
+        for name in sorted(os.listdir(QUEUE)):
+            pj = os.path.join(QUEUE, name, "post.json")
+            if os.path.exists(pj) and name not in state and json.load(open(pj))["date"] == day:
+                todo.append((name, json.load(open(pj))))
+    else:
+        # 1日1本。今日もう出していれば何もしない。出せなかった日の分は、古い順に1日1本ずつ出す
+        if any(v.get("at", "")[:10] == day for v in state.values()):
+            print(f"{day}: 今日の分はもう出しています")
+            return
+        for name in sorted(os.listdir(QUEUE)):
+            pj = os.path.join(QUEUE, name, "post.json")
+            if not os.path.exists(pj) or name in state:
+                continue
+            post = json.load(open(pj))
+            if post["date"] <= day:
+                todo.append((name, post))
+                break
     if not todo:
         print(f"{day}: 出す投稿はありません")
         return
